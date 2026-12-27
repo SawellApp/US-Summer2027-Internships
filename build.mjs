@@ -3,7 +3,7 @@
 //   node build.mjs                    reads the live feed
 //   FEED=./feed.json node build.mjs   reads a local copy (for trying a change)
 //
-// The same file runs in all three lists (US, UK, Canada); only LIST below differs.
+// The same file runs in the country lists (US, UK, Canada); only LIST below differs.
 // No dependencies. If the feed is missing, malformed or suspiciously small, this exits
 // with an error and leaves README.md as it was: a stale list is better than an empty one.
 //
@@ -14,7 +14,7 @@ import { readFile, writeFile } from "node:fs/promises";
 
 /* ---------- this list ---------- */
 const LIST = {
-  "repo": "us-summer-internships-new-grad-2027",
+  "repo": "US-Summer2027-Internships",
   "feed": "early-career.json",
   "campaign": "2027-internships",
   "country": "USA",
@@ -22,29 +22,21 @@ const LIST = {
   "companyWord": "Company",
   "locale": "en-US",
   "timeZone": "UTC",
-  "title": "2027 Internships & New Grad Jobs — United States",
-  "tagline": "All fields, not only tech · from employers' own career pages · updated daily",
+  "title": "Summer 2027 Internships — United States",
+  "tagline": "Roles with summer and 2027 in the title · all fields · updated daily from employer career pages",
   "sections": [
     {
       "kind": "internship",
-      "heading": "🎓 Internships",
+      "heading": "🎓 Summer 2027 internships",
       "short": "internships",
-      "color": "2ea44f",
-      "all": "https://sawell.app/jobs/internships"
-    },
-    {
-      "kind": "new-grad",
-      "heading": "💼 New grad and entry level",
-      "short": "new grad",
-      "color": "0969da",
-      "all": "https://sawell.app/jobs/new-grad"
+      "color": "2ea44f"
     }
   ]
 };
 
 /* ---------- shared ---------- */
 const SITE = "https://sawell.app";
-const ORG = "https://github.com/sawell-limited";
+const ORG = "https://github.com/SawellApp";
 const FEED = process.env.FEED || `${SITE}/feeds/jobs/${LIST.feed}`;
 const UTM = `utm_source=github&utm_medium=list&utm_campaign=${LIST.campaign}`;
 const TOOL = `${SITE}/is-this-job-still-open?${UTM}`;
@@ -55,9 +47,36 @@ const MIN_ROWS = 100;
 const CHECK_FRESH_MS = 26 * 3600_000;
 
 const LISTS = [
-  { flag: "🇺🇸", name: "US internships and new grad", repo: "us-summer-internships-new-grad-2027" },
-  { flag: "🇬🇧", name: "UK graduate jobs and placements", repo: "uk-graduate-jobs-2027" },
-  { flag: "🇨🇦", name: "Canada new grad jobs and co-ops", repo: "canada-new-grad-jobs-2027" },
+  {
+    "flag": "🇺🇸",
+    "name": "US internships",
+    "repo": "US-Summer2027-Internships"
+  },
+  {
+    "flag": "🇺🇸",
+    "name": "US new grad",
+    "repo": "US-New-Grad-Positions"
+  },
+  {
+    "flag": "🇨🇦",
+    "name": "CA internships",
+    "repo": "CA-Summer2027-Internships"
+  },
+  {
+    "flag": "🇨🇦",
+    "name": "CA new grad",
+    "repo": "CA-New-Grad-Positions"
+  },
+  {
+    "flag": "🇬🇧",
+    "name": "UK internships",
+    "repo": "UK-Summer2027-Internships"
+  },
+  {
+    "flag": "🇬🇧",
+    "name": "UK new grad",
+    "repo": "UK-New-Grad-Positions"
+  }
 ];
 
 async function load() {
@@ -125,9 +144,11 @@ if (jobs.length < MIN_ROWS) throw new Error(`feed has only ${jobs.length} usable
 
 const now = new Date(feed.generatedAt).getTime() || Date.now();
 const sections = LIST.sections.map((s) => {
-  const ofKind = jobs.filter((j) => j.kind === s.kind);
+  const ofKind = jobs.filter((j) => j.kind === s.kind && /\bsummer\b/i.test(j.title) && /\b2027\b/.test(j.title));
   return { ...s, jobs: ofKind, rows: rows(ofKind, now) };
 });
+if (!sections[0]?.rows.length) throw new Error("No matching roles. Keeping previous list.");
+const other = rows(jobs.filter(j => j.kind === "internship" && !sections[0].jobs.includes(j)), now);
 const updated = new Date(feed.generatedAt).toLocaleDateString(LIST.locale, { year: "numeric", month: "long", day: "numeric", timeZone: LIST.timeZone });
 
 // The header says "every role below was checked" only when every row shown has a fresh check.
@@ -161,6 +182,7 @@ const body = sections.map((s) => {
 ${table(s.rows)}`;
 }).join("\n\n");
 
+const extra = other.length ? "[Other internships and placements](OTHER-INTERNSHIPS.md)" : "";
 const readme = `<a id="top"></a>
 <div align="center">
 
@@ -168,7 +190,7 @@ const readme = `<a id="top"></a>
 
 ${LIST.tagline}
 
-${index}
+${index} · ${extra}
 
 ${checkedLine()}
 
@@ -186,5 +208,7 @@ Maintained by [Sawell](${SITE}/?${UTM}). Rebuilt daily from employers' own caree
 Found a closed or wrong role? [Report it](${REPORT}).
 `;
 
+await writeFile(new URL("./OTHER-INTERNSHIPS.md", import.meta.url),
+  `# Other internships and placements — ${LIST.country}\n\n[Summer 2027 internships](README.md) · Updated ${updated} · ${fmt(other.length)} roles without an explicit Summer 2027 title. Showing up to ${ROWS_PER_SECTION} recent roles.\n\n${table(other)}\n`);
 await writeFile(new URL("./README.md", import.meta.url), readme);
 console.log(`README.md: ${sections.map((s) => `${s.rows.length} ${s.short}`).join(", ")}, feed built ${feed.generatedAt}`);
