@@ -41,7 +41,7 @@ const FEED = process.env.FEED || `${SITE}/feeds/jobs/${LIST.feed}`;
 const UTM = `utm_source=github&utm_medium=list&utm_campaign=${LIST.campaign}`;
 const TOOL = `${SITE}/is-this-job-still-open?${UTM}`;
 const REPORT = `${ORG}/${LIST.repo}/issues/new?template=closed-role.yml`;
-const ROWS_PER_SECTION = 400;
+const REPO_LIMIT = 400;
 const MIN_ROWS = 100;
 /** The strong header line needs every shown row checked within this long of the feed. */
 const CHECK_FRESH_MS = 26 * 3600_000;
@@ -132,7 +132,7 @@ function rows(jobs, now) {
 
 function table(list) {
   const head = `<tr><th align="left" width="20%">${LIST.companyWord}</th><th align="left" width="44%">Role</th><th align="left" width="20%">Location</th><th align="center" width="9%">Apply</th><th align="left" width="7%">Age</th></tr>`;
-  return `<table>\n<thead>\n${head}\n</thead>\n<tbody>\n${list.slice(0, ROWS_PER_SECTION).join("\n")}\n</tbody>\n</table>`;
+  return `<table>\n<thead>\n${head}\n</thead>\n<tbody>\n${list.slice(0, REPO_LIMIT).join("\n")}\n</tbody>\n</table>`;
 }
 
 const feed = await load();
@@ -177,12 +177,13 @@ const body = sections.map((s) => {
   const all = s.all ? ` · [see all on sawell.app](${s.all}?${UTM})` : "";
   return `## ${s.heading}
 
-**${fmt(s.rows.length)} open** · ${s.rows.length > ROWS_PER_SECTION ? `newest ${fmt(ROWS_PER_SECTION)} below` : "all listed below"}${all} · [back to top](#top)
+**${fmt(s.rows.length)} open** · ${s.rows.length > REPO_LIMIT ? `newest ${fmt(REPO_LIMIT)} below` : "all listed below"}${all} · [back to top](#top)
 
 ${table(s.rows)}`;
 }).join("\n\n");
 
-const extra = other.length ? "[Other internships and placements](OTHER-INTERNSHIPS.md)" : "";
+const extraRows = other.slice(0, Math.max(0, REPO_LIMIT - sections[0].rows.length));
+const extra = extraRows.length ? "[Other internships and placements](OTHER-INTERNSHIPS.md)" : "";
 const readme = `<a id="top"></a>
 <div align="center">
 
@@ -190,7 +191,7 @@ const readme = `<a id="top"></a>
 
 ${LIST.tagline}
 
-${index} · ${extra}
+${index}${extra ? " · " + extra : ""}
 
 ${checkedLine()}
 
@@ -209,6 +210,6 @@ Found a closed or wrong role? [Report it](${REPORT}).
 `;
 
 await writeFile(new URL("./OTHER-INTERNSHIPS.md", import.meta.url),
-  `# Other internships and placements — ${LIST.country}\n\n[Summer 2027 internships](README.md) · Updated ${updated} · ${fmt(other.length)} roles without an explicit Summer 2027 title. Showing up to ${ROWS_PER_SECTION} recent roles.\n\n${table(other)}\n`);
+  `# Other internships and placements — ${LIST.country}\n\n[Summer 2027 internships](README.md) · Updated ${updated} · ${fmt(other.length)} roles without an explicit Summer 2027 title. Showing ${fmt(extraRows.length)} recent roles.\n\n${extraRows.length ? table(extraRows) : ""}\n`);
 await writeFile(new URL("./README.md", import.meta.url), readme);
 console.log(`README.md: ${sections.map((s) => `${s.rows.length} ${s.short}`).join(", ")}, feed built ${feed.generatedAt}`);
