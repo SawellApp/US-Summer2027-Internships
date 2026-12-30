@@ -195,6 +195,8 @@ ${index}${extra ? " · " + extra : ""}
 
 ${checkedLine()}
 
+[Search by employer or location](${SITE}/us-internships?${UTM}&utm_content=search)
+
 </div>
 
 ${banner}
