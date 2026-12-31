@@ -170,6 +170,8 @@ const index = sections.map((s) => `**[${s.heading}](${anchor(s.heading)})** (${f
 const banner = `<p align="center"><strong>😮‍💨 Tired of filling in the same application form again and again?</strong><br>
 <a href="${SITE}/?${UTM}&utm_content=banner">Sawell finds roles that fit your CV and applies for you →</a></p>`;
 
+const mcp = `> 🔌 **Want more real-time jobs?** Connect the Sawell MCP server to search live openings from Claude, ChatGPT or another AI assistant. **[Setup guide →](https://github.com/SawellApp/.github/blob/main/MCP.md)** · Sawell membership required`;
+
 const others = LISTS.filter((l) => l.repo !== LIST.repo).map((l) => `${l.flag} [${l.name}](${ORG}/${l.repo})`).join(" · ");
 const unsureNote = anyUnsure ? ` · ❔ couldn't confirm it's still open — [check it](${TOOL})` : "";
 
@@ -200,6 +202,8 @@ ${checkedLine()}
 </div>
 
 ${banner}
+
+${mcp}
 
 ${body}
 
